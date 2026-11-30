@@ -1,0 +1,25 @@
+--- baseline embedded JavaScript
++++ final embedded JavaScript
+@@ -32,7 +32,11 @@
+ }
+ 
+ function evaluateBooking(room, now, start, end) {
+-  if (!room || typeof room.name !== 'string' || !Array.isArray(room.bookings)) {
++  // Reject invalid internal fixture data before evaluating any availability.
++  if (!room || typeof room.name !== 'string' || !room.name.trim() ||
++      typeof room.blocked !== 'boolean' || !Array.isArray(room.bookings) ||
++      !room.bookings.every(b => Array.isArray(b) && b.length === 2 &&
++        b.every(n => Number.isInteger(n) && n >= 0 && n <= 1440) && b[0] < b[1])) {
+     return { isAvailable: false, reasonCode: REASON.INVALID_TIME };
+   }
+   if (![now, start, end].every(x => Number.isInteger(x) && x >= 0 && x <= 1440) || start >= end) {
+@@ -61,7 +65,8 @@
+ 
+ 
+ function check(startText,durationText,blocked,now){
+- const start=timeToMinutes(startText), duration=/^\d{1,4}$/.test(String(durationText))?Number(durationText):NaN;
++ // Reject unexpected types rather than coercing arrays or objects.
++ const start=timeToMinutes(startText), duration=typeof durationText==='string' && /^\d{1,4}$/.test(durationText)?Number(durationText):NaN;
+  const d=evaluateBooking({...ROOM,blocked},now,start,start+duration);
+  return {...d,message:statusMessage(d)};
+ }

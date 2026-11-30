@@ -1,0 +1,81 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Smart Campus | Assignment 06</title><style>*{box-sizing:border-box}body{margin:0;background:#eef3ef;color:#183c35;font:16px system-ui,sans-serif}main{max-width:1050px;margin:auto;padding:28px}header{display:flex;justify-content:space-between;gap:12px;align-items:center}small,.eyebrow{letter-spacing:1.2px;font-size:12px;text-transform:uppercase;color:#527268}h1{font-size:42px;line-height:1.05;margin:24px 0 12px}p{line-height:1.5} .tag{padding:7px 12px;border-radius:25px;background:#d9e8da;font-size:12px;font-weight:700}.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:20px 0}.card{background:white;border:1px solid #d3dfd6;border-radius:15px;padding:22px}label{display:block;margin:13px 0 5px;font-weight:600}input:not([type=checkbox]){width:100%;padding:12px;border:1px solid #b8ccc0;border-radius:8px;font:inherit}button{width:100%;border:0;border-radius:8px;padding:13px;background:#204e42;color:white;font-weight:700;font-size:15px;cursor:pointer;margin-top:16px}button.secondary{background:#e3eee6;color:#204e42}.result{margin-top:15px;padding:16px;border-radius:8px;background:#e0f0e4;border:1px solid #a5cdb0;white-space:pre-line}.bad{background:#fff0e2;border-color:#e4b995;color:#834a25}.booking{padding:13px 0;border-bottom:1px solid #dde7e0}table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:9px 5px;border-bottom:1px solid #e1e8e2;overflow-wrap:anywhere}th{color:#537365}footer{font-size:12px;color:#597269;margin-top:18px}.sim{background:#fff2db;color:#794a18}.tests{margin-top:16px} @media(max-width:650px){main{padding:16px}.grid{grid-template-columns:1fr}h1{font-size:32px}header{flex-wrap:wrap}.card{padding:15px}table{font-size:11px}}</style><main><header><strong>Campus / spaces</strong><span class="tag ">Code-based implementation</span></header><h1>Find a room that fits.</h1><p>North Star Room · Innovation Hall · Fictional data only. Deterministic JavaScript rule engine reused from Practice 11.</p><div class="grid"><section class="card"><small>01 / Request</small><h2>Check availability</h2><label for="start">Start time (HH:MM)</label><input id="start" value="11:00" maxlength="40"><label for="duration">Duration (minutes)</label><input id="duration" value="60" inputmode="numeric" maxlength="20"><label><input type="checkbox" id="blocked"> Room blocked (fictional test control)</label><label><input type="checkbox" id="clock"> Classroom test clock: 08:00</label><p id="now"></p><button id="check">Check availability</button><div id="result" class="result" hidden role="status"></div></section><section class="card"><small>02 / Existing bookings</small><h2>North Star Room</h2><div class="booking"><b>Design critique</b><br>10:00–11:00</div><div class="booking"><b>Team planning</b><br>13:00–14:30</div><p>Maximum duration: 120 minutes. Existing bookings are read-only.</p><button class="secondary" id="run">Run shared acceptance tests</button><div id="tests" class="tests" aria-live="polite"></div></section></div><footer>Assignment 06 · Same data and contract on both tracks · No database, login or network calls</footer></main><script>const ROOM = Object.freeze({
+  name: 'North Star Room',
+  location: 'Innovation Hall',
+  type: 'Project room',
+  capacity: 12,
+  blocked: false,
+  bookings: Object.freeze([
+    Object.freeze([600, 660]),
+    Object.freeze([780, 870]),
+  ]),
+});
+
+const REASON = Object.freeze({
+  AVAILABLE: 'AVAILABLE', INVALID_TIME: 'INVALID_TIME', PAST_TIME: 'PAST_TIME',
+  TOO_LONG: 'TOO_LONG', OVERLAP: 'OVERLAP', BLOCKED: 'BLOCKED'
+});
+
+function timeToMinutes(value) {
+  if (typeof value !== 'string' || !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(value)) return NaN;
+  const [h, m] = value.split(':').map(Number);
+  return h * 60 + m;
+}
+
+function formatTime(value) {
+  if (!Number.isInteger(value) || value < 0 || value >= 1440) return 'Invalid time';
+  const h = Math.floor(value / 60);
+  return `${h % 12 || 12}:${String(value % 60).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`;
+}
+
+function nowMinutes(date = new Date()) {
+  return date.getHours() * 60 + date.getMinutes();
+}
+
+function evaluateBooking(room, now, start, end) {
+  // Reject invalid internal fixture data before evaluating any availability.
+  if (!room || typeof room.name !== 'string' || !room.name.trim() ||
+      typeof room.blocked !== 'boolean' || !Array.isArray(room.bookings) ||
+      !room.bookings.every(b => Array.isArray(b) && b.length === 2 &&
+        b.every(n => Number.isInteger(n) && n >= 0 && n <= 1440) && b[0] < b[1])) {
+    return { isAvailable: false, reasonCode: REASON.INVALID_TIME };
+  }
+  if (![now, start, end].every(x => Number.isInteger(x) && x >= 0 && x <= 1440) || start >= end) {
+    return { isAvailable: false, reasonCode: REASON.INVALID_TIME };
+  }
+  if (start <= now) return { isAvailable: false, reasonCode: REASON.PAST_TIME };
+  if (end - start > 120) return { isAvailable: false, reasonCode: REASON.TOO_LONG };
+  if (room.blocked) return { isAvailable: false, reasonCode: REASON.BLOCKED };
+  if (room.bookings.some(([a, b]) => start < b && end > a)) {
+    return { isAvailable: false, reasonCode: REASON.OVERLAP };
+  }
+  return { isAvailable: true, reasonCode: REASON.AVAILABLE };
+}
+
+function statusMessage({ isAvailable, reasonCode }) {
+  if (isAvailable) return 'Room available';
+  const messages = {
+    INVALID_TIME: 'Choose a valid start and end time within the day.',
+    PAST_TIME: 'Choose a start time later than the current time.',
+    TOO_LONG: 'A request can be up to 2 hours long.',
+    OVERLAP: 'This interval conflicts with an existing sample booking.',
+    BLOCKED: 'The room is blocked for requests.',
+  };
+  return messages[reasonCode] || 'Room unavailable';
+}
+
+
+function check(startText,durationText,blocked,now){
+ // Reject unexpected types rather than coercing arrays or objects.
+ const start=timeToMinutes(startText), duration=typeof durationText==='string' && /^\d{1,4}$/.test(durationText)?Number(durationText):NaN;
+ const d=evaluateBooking({...ROOM,blocked},now,start,start+duration);
+ return {...d,message:statusMessage(d)};
+}
+
+const $=id=>document.getElementById(id);const fixtures=[["T1", "11:00", "60", false, "AVAILABLE"], ["T2", "10:30", "60", false, "OVERLAP"], ["T3", "11:00", "60", true, "BLOCKED"], ["T4", "11:00", "0", false, "INVALID_TIME"], ["T5", "11:00", "121", false, "TOO_LONG"], ["T6", "07:59", "60", false, "PAST_TIME"], ["T7", "09:00", "60", false, "AVAILABLE"]];
+function clockNow(){const d=new Date();return $('clock').checked?480:d.getHours()*60+d.getMinutes();}
+function displayClock(){let n=clockNow();$('now').textContent='Reference time: '+String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0')+($('clock').checked?' (test mode)':' (local clock)');}
+let lastMinute=clockNow();function clear(){ $('result').hidden=true;displayClock(); }function update(){if(clockNow()!==lastMinute){lastMinute=clockNow();clear();}displayClock();}
+for(const id of ['start','duration','blocked','clock'])$(id).addEventListener('input',clear);displayClock();setInterval(update,1000);
+$('check').onclick=()=>{const r=check($('start').value,$('duration').value,$('blocked').checked,clockNow());const out=$('result');out.className='result'+(r.isAvailable?'':' bad');out.textContent=(r.isAvailable?'Available':'Unavailable')+' | '+r.reasonCode+'\n'+r.message;out.hidden=false;displayClock();};
+$('run').onclick=()=>{const before=JSON.stringify(ROOM.bookings);const rows=fixtures.map(([id,s,d,b,expected])=>[id,expected,check(s,d,b,480).reasonCode]);rows.push(['T8','UNCHANGED',before===JSON.stringify(ROOM.bookings)?'UNCHANGED':'CHANGED']);const panel=$('tests');panel.replaceChildren();const h=document.createElement('strong');h.textContent=rows.filter(r=>r[1]===r[2]).length+'/8 passed (08:00 reference)';panel.append(h);const table=document.createElement('table');for(const r of [['Case','Expected','Observed'],...rows]){const tr=document.createElement('tr');for(const x of r){const c=document.createElement('td');c.textContent=x;tr.append(c);}table.append(tr);}panel.append(table);};
+</script></html>

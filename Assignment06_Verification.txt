@@ -1,0 +1,127 @@
+Assignment 06 | Actual verification evidence | 30 November 2026
+Node v22.16.0; Chromium 144.0.7559.96; local assistant environment
+
+Read-only baseline reproduction: node Assignment06_Regression.cjs Assignment06_Baseline.html
+{"id":"F1-null","expected":"INVALID_TIME","observed":"TypeError: object null is not iterable (cannot read property Symbol(Symbol.iterator))","pass":false}
+{"id":"F1-invalid","expected":"INVALID_TIME","observed":"AVAILABLE","pass":false}
+{"id":"F2-duration","expected":"INVALID_TIME","observed":"AVAILABLE","pass":false}
+{"id":"F2-blocked","expected":"INVALID_TIME","observed":"BLOCKED","pass":false}
+
+After changes: node Assignment06_Regression.cjs Assignment06_Code_Based.html
+{"id":"F1-null","expected":"INVALID_TIME","observed":"INVALID_TIME","pass":true}
+{"id":"F1-invalid","expected":"INVALID_TIME","observed":"INVALID_TIME","pass":true}
+{"id":"F2-duration","expected":"INVALID_TIME","observed":"INVALID_TIME","pass":true}
+{"id":"F2-blocked","expected":"INVALID_TIME","observed":"INVALID_TIME","pass":true}
+
+Browser checks (Playwright, self-contained HTML loaded in blank page):
+{
+  "Baseline": {
+    "rows": [
+      "CaseExpectedObserved",
+      "T1AVAILABLEAVAILABLE",
+      "T2OVERLAPOVERLAP",
+      "T3BLOCKEDBLOCKED",
+      "T4INVALID_TIMEINVALID_TIME",
+      "T5TOO_LONGTOO_LONG",
+      "T6PAST_TIMEPAST_TIME",
+      "T7AVAILABLEAVAILABLE",
+      "T8UNCHANGEDUNCHANGED"
+    ],
+    "summary": "8/8 passed (08:00 reference)\nCase\tExpected\tObserved\nT1\tAVAILABLE\tAVAILABLE\nT2\tOVERLAP\tOVERLAP\nT3\tBLOCKED\tBLOCKED\nT4\tINVALID_TIME\tINVALID_TIME\nT5\tTOO_LONG\tTOO_LONG\nT6\tPAST_TIME\tPAST_TIME\nT7\tAVAILABLE\tAVAILABLE\nT8\tUNCHANGED\tUNCHANGED",
+    "errors": []
+  },
+  "Code_Based": {
+    "rows": [
+      "CaseExpectedObserved",
+      "T1AVAILABLEAVAILABLE",
+      "T2OVERLAPOVERLAP",
+      "T3BLOCKEDBLOCKED",
+      "T4INVALID_TIMEINVALID_TIME",
+      "T5TOO_LONGTOO_LONG",
+      "T6PAST_TIMEPAST_TIME",
+      "T7AVAILABLEAVAILABLE",
+      "T8UNCHANGEDUNCHANGED"
+    ],
+    "summary": "8/8 passed (08:00 reference)\nCase\tExpected\tObserved\nT1\tAVAILABLE\tAVAILABLE\nT2\tOVERLAP\tOVERLAP\nT3\tBLOCKED\tBLOCKED\nT4\tINVALID_TIME\tINVALID_TIME\nT5\tTOO_LONG\tTOO_LONG\nT6\tPAST_TIME\tPAST_TIME\nT7\tAVAILABLE\tAVAILABLE\nT8\tUNCHANGED\tUNCHANGED",
+    "errors": []
+  },
+  "runtime": [
+    {
+      "id": "T1",
+      "expected": "AVAILABLE",
+      "observed": "AVAILABLE",
+      "pass": true
+    },
+    {
+      "id": "T2",
+      "expected": "OVERLAP",
+      "observed": "OVERLAP",
+      "pass": true
+    },
+    {
+      "id": "T3",
+      "expected": "BLOCKED",
+      "observed": "BLOCKED",
+      "pass": true
+    },
+    {
+      "id": "T4",
+      "expected": "INVALID_TIME",
+      "observed": "INVALID_TIME",
+      "pass": true
+    },
+    {
+      "id": "T5",
+      "expected": "TOO_LONG",
+      "observed": "TOO_LONG",
+      "pass": true
+    },
+    {
+      "id": "T6",
+      "expected": "PAST_TIME",
+      "observed": "PAST_TIME",
+      "pass": true
+    },
+    {
+      "id": "T7",
+      "expected": "AVAILABLE",
+      "observed": "AVAILABLE",
+      "pass": true
+    },
+    {
+      "id": "S1",
+      "expected": "INVALID_TIME",
+      "observed": "INVALID_TIME",
+      "pass": true
+    },
+    {
+      "id": "S2",
+      "expected": "INVALID_TIME",
+      "observed": "INVALID_TIME",
+      "pass": true
+    },
+    {
+      "id": "B1",
+      "expected": "AVAILABLE",
+      "observed": "AVAILABLE",
+      "pass": true
+    },
+    {
+      "id": "T8",
+      "expected": "UNCHANGED",
+      "observed": "UNCHANGED",
+      "pass": true
+    }
+  ],
+  "page_errors": []
+}
+Measured operation times, seconds (NOT total development effort):
+{
+  "setup_s": 0.0017234540000004017,
+  "debug_before_s": 0.08887825700000462,
+  "implementation_s": 0.0006835289999855831,
+  "debug_after_s": 0.034718742000023894,
+  "browser_test_s": 2.3052479060000053
+}
+
+Native Appsmith evidence: student screenshots 24 Nov 2026, 8/8. No new platform execution. Source-level Node VM run of exported JSObject1 returned all eight expected values; not counted as native execution.
